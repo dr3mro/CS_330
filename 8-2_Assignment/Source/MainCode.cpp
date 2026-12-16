@@ -10,7 +10,7 @@
  * shrinks it; after 3 hits the next one ends the game. Press SPACE to
  * restart (or to add a ball while playing).
  *******************************************************************/
-#include <GLFW\glfw3.h>  // 
+#include <GLFW/glfw3.h>  // 
 #include <stb_image.h>
 #include <iostream>
 #include <vector>
@@ -47,10 +47,21 @@ const float RACKET_SHRINK = 0.09f;   // width lost per rock hit
 
 Sound soundEngine;  // sound engine for playing sound effects
 
-
 // ---------------------------------------------------------------------------
-// 1 = down, 2 = right, 3 = up, 4 = left,
-// 5 = down-right, 6 = down-left, 7 = up-right, 8 = up-left
+// Direction codes: 1 = down, 2 = right, 3 = up, 4 = left,
+//                  5 = down-right, 6 = down-left, 7 = up-right, 8 = up-left
+// (index 0 is not used)
+//
+// Each array is a lookup table: the ball's direction code picks the answer.
+//  - DIR_X / DIR_Y: how far the ball moves on x and y each frame
+//    (1 = right/up, -1 = left/down, 0 = no move).
+//    Example: direction 5 -> DIR_X[5] = 1, DIR_Y[5] = -1 -> moves down-right.
+//  - FLIP_X: new direction after hitting a left/right side (x is reversed).
+//    Example: FLIP_X[5] = 6 -> down-right becomes down-left.
+//  - FLIP_Y: new direction after hitting a top/bottom side (y is reversed).
+//    Example: FLIP_Y[6] = 8 -> down-left becomes up-left.
+//    This Idea I got it from claude it saved me alot of if else statements and 
+//    made the code cleaner and easier to read
 // ---------------------------------------------------------------------------
 const int DIR_X[9] = { 0, 0, 1, 0, -1, 1, -1, 1, -1 };   // x step for each code
 const int DIR_Y[9] = { 0, -1, 0, 1, 0, -1, -1, 1, 1 };   // y step for each code
@@ -60,7 +71,7 @@ const int FLIP_Y[9] = { 0, 3, 2, 1, 4, 7, 8, 5, 6 };     // direction after boun
 enum BRICKTYPE { REFLECTIVE, DESTRUCTABLE, PADDLE };
 enum ONOFF { ON, OFF };
 
-// textures shared by many objects
+// textures 
 GLuint ballTex = 0;
 GLuint rockTex[3] = { 0, 0, 0 };   // whole rock, cracked once, cracked twice
 
@@ -83,15 +94,28 @@ float Clamp(float value, float lo, float hi)
 	return value < lo ? lo : (value > hi ? hi : value);
 }
 
-// turns a movement vector into one of the 8 direction codes;
-// never returns a purely sideways direction so a ball always keeps moving up or down
+// ---------------------------------------------------------------------------
+// Turns an arrow (dx, dy) into one of the 8 direction codes.
+// Used for the racket (left end -> up-left, middle -> up, right end -> up-right)
+// and for two balls bumping (each ball moves away from the other).
+// It never returns 2 (right) or 4 (left), so a ball always moves up or down
+// and cannot get stuck going sideways.
+// https://gamedev.net/forums/topic/635118-simple-8-way-direction-finding-algorithm/#post-5005812
+// ---------------------------------------------------------------------------
 int DirectionFrom(float dx, float dy)
 {
-	float len = sqrt(dx * dx + dy * dy);
+	float len = sqrt(dx * dx + dy * dy); // length of the arrow, from Pythagoras
+
+	// sideways part: counts only if it is more than 40% of the arrow
+	// (about 24 degrees from vertical); 1 = right, -1 = left, 0 = straight
 	int sx = (fabs(dx) > 0.4f * len) ? (dx > 0 ? 1 : -1) : 0;
+
+	// up or down part: always 1 (up) or -1 (down), never 0
 	int sy = (dy >= 0) ? 1 : -1;
 
+	// combine: down -> 5 (down-right), 6 (down-left), 1 (down)
 	if (sy < 0) return (sx > 0) ? 5 : (sx < 0) ? 6 : 1;   // heading down
+	// up -> 7 (up-right), 8 (up-left), 3 (up)
 	return (sx > 0) ? 7 : (sx < 0) ? 8 : 3;               // heading up
 }
 
@@ -220,7 +244,7 @@ void BounceRockOffBumper(Brick& rock, const Brick& bumper)
 	rock.driftX = (dx < 0 ? -1.0f : 1.0f) * RandRange(0.004f, 0.008f);
 	rock.spin = -rock.spin;
 	rock.TakeDamage(1);
-	rock.hitCooldown = 30;              // about half a second
+	rock.hitCooldown = 30;              // about half a second based on 60 frames/sec 
 }
 
 // ---------------------------------------------------------------------------
@@ -233,6 +257,7 @@ void BounceRockOffBumper(Brick& rock, const Brick& bumper)
 // - one on top of the other (small y overlap): they push apart up/down and
 // swap falling speeds, so a fast rock hitting a slow one passes its speed on
 // In both cases each rock spins the other way so the hit is easy to see.
+// https://en.wikipedia.org/wiki/Elastic_collision#
 // ---------------------------------------------------------------------------
 void CollideRocks(Brick& a, Brick& b)
 {
@@ -486,16 +511,22 @@ bool CollideBalls(Circle& a, Circle& b)
 	return false;
 }
 
+// ---------------------------------------------------------------------------
+// Checks every pair of balls once for a collision.
+// j starts at i + 1, so a ball is never checked against itself
+// and each pair (for example 0-1) is checked only one time.
+// When two balls merge, CollideBalls() returns true and ball j is removed.
+// ---------------------------------------------------------------------------
 void HandleBallCollisions()
 {
 	for (int i = 0; i < (int)balls.size(); i++)
 	{
 		for (int j = i + 1; j < (int)balls.size(); j++)
 		{
-			if (CollideBalls(balls[i], balls[j]))
+			if (CollideBalls(balls[i], balls[j]))   // true = ball j was merged into ball i
 			{
-				balls.erase(balls.begin() + j);
-				j--;                          // the next ball moved into slot j
+				balls.erase(balls.begin() + j);    // remove the merged ball
+				j--;   // the balls after it moved back one slot, so check slot j again
 			}
 		}
 	}
@@ -657,10 +688,15 @@ int main(void)
 	// textures
 	//https://free-images.com/display/milky_way_galaxy_stars.html
 	GLuint bgTex = loadTexture("textures/background.jpg");
+	// learnopengl.com/In-Practice/2D-Game/Textures
 	GLuint metalTex = loadTexture("textures/block_solid.png");
+	// generated with Canva
 	GLuint racketTex = loadTexture("textures/racket.png");
+	// generated with Canva
 	GLuint gameOverTex = loadTexture("textures/gameover.png");
+	// generated with Canva
 	ballTex = loadTexture("textures/ball.png");
+	// generated with Canva
 	rockTex[0] = loadTexture("textures/rock.png");
 	rockTex[1] = loadTexture("textures/rock_cracked1.png");
 	rockTex[2] = loadTexture("textures/rock_cracked2.png");
