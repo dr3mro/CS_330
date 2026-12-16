@@ -6,7 +6,7 @@ This repository holds my final project and other work for CS 330 at Southern New
 
 | File or folder | What it is |
 |---|---|
-| `7-1_FinalProject/` and `7-1_FinalProject.zip` | **3D Scene:** a C++ and OpenGL scene based on a photo of my reading corner. It has a mug on a coaster with steam, a stack of books and a table mat on a wooden table. |
+| `7-1_FinalProject/` and `7-1_FinalProject.zip` | **3D Scene:** a C++ and OpenGL scene based on a photo of my reading corner. It has a mug on a coaster with steam, an open book and a table mat on a wooden table. |
 | `Design Decisions.docx` | **Design Decisions document:** a two-page paper that explains the development choices, the camera controls and the custom functions in the 3D scene. |
 | `8-2_Assignment/` and `8-2_Assignment.zip` | **Module Eight collision game:** a 2D falling-rocks game. Balls bounce off walls, metal bumpers and a mouse-controlled racket, crack and break textured rocks, and merge or swap colors when they hit each other. It includes sound effects. |
 | `8-2-Assignment.docx` | A short write-up that explains the collision rules in the Module Eight game. |
