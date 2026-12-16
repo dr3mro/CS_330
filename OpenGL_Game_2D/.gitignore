@@ -1,0 +1,31 @@
+# CMake build tree (holds compile_commands.json, objects, and the executable)
+/build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+Makefile
+compile_commands.json
+
+# Compiler output
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.exe
+
+# Editor / tool caches
+.cache/
+.vs/
+.zed/
+.vscode/
+*.swp
+.DS_Store
+
+# Generated Doxygen output
+deps/glfw3/docs/html/
+
+# deps/ contains vendored GLFW and GLAD sources and is intentionally tracked
