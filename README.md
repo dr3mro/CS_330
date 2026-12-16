@@ -11,7 +11,6 @@ This repository holds my final project and other work for CS 330 at Southern New
 | `8-2_Assignment/` and `8-2_Assignment.zip` | **Module Eight collision game:** a 2D falling-rocks game. Balls bounce off walls, metal bumpers and a mouse-controlled racket, crack and break textured rocks, and merge or swap colors when they hit each other. It includes sound effects. |
 | `8-2-Assignment.docx` | A short write-up that explains the collision rules in the Module Eight game. |
 | `OpenGL_Game_2D/` and `OpenGL_Game_2D.zip` | **Breakout:** my build of the 2D Breakout game from the LearnOpenGL "In Practice: 2D Game" chapters (de Vries, n.d.), with levels, power-ups, particles, post-processing effects, text and audio. I added a CMake setup and a `build.sh` script that packages the game for macOS and Windows. |
-| `movie.mp4` | A screen recording of about three minutes that shows the projects being built in Visual Studio and then running. |
 
 ## References
 
